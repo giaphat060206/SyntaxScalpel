@@ -271,6 +271,9 @@ signing certificate and an Apple Developer ID, and the workflow has neither.
 
 ## Known limits
 
+The list below is the short version. **[docs/LIMITATIONS.md](docs/LIMITATIONS.md) is the full inventory**: every
+cap with the constant that enforces it, what each parser does not model, and the failure modes to expect.
+
 - Cross-file edges are **one hop**, and only from declared imports. A namespace-qualified call (`file2.func2()`) or
   a type-annotation-only import produces no edge, so it produces no relationship row either.
 - Cross-file blocks are capped at 12 files / 40 definitions, and a whole-scope relationship listing at 160 rows;
@@ -294,5 +297,7 @@ streaming answers are planned. Code signing and notarisation are the main gap in
 - `GLOSSARY.md` — the domain vocabulary (Definition, Call Edge, Cross-file Block, Digest, Summary Target, …).
 - `docs/adr/` — seven architecture decision records, including why ELK owns layout, why layout is not persisted,
   and how AI summaries are grounded and cached.
+- `docs/DECISIONS.md` — the hard calls with the problem each solved and what it cost; the map to the ADRs.
+- `docs/LIMITATIONS.md` — what the current build cannot do, with every cap named.
 - `docs/superpowers/specs/` — the design documents; `docs/superpowers/plans/` — the implementation plans.
 - `docs/HANDOFF.md` — current state, verified numbers, and known gaps. Start here if you are picking the project up.
