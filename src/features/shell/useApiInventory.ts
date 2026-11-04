@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { ApiInventory } from "../../shared/types";
 import { analyzeApi } from "../../shared/ipc";
+import { trackActivity } from "../activity/activity";
 import { useAsyncLoad, type LoadState } from "./useAsyncLoad";
 
 /**
@@ -9,7 +10,10 @@ import { useAsyncLoad, type LoadState } from "./useAsyncLoad";
  * feel broken on a large folder; the caller asks for it with a button instead.
  */
 export function useApiInventory(root: string, enabled: boolean): LoadState<ApiInventory> {
-  const load = useCallback(() => analyzeApi(root), [root]);
+  const load = useCallback(
+    () => trackActivity("Reading API endpoints", (report) => analyzeApi(root, report)),
+    [root]
+  );
 
   return useAsyncLoad<ApiInventory>(enabled ? root : null, load);
 }

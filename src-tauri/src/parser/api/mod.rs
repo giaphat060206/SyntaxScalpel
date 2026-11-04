@@ -3,6 +3,10 @@ use std::path::Path;
 use serde::Serialize;
 use tree_sitter::Node;
 
+use crate::progress::Progress;
+#[cfg(test)]
+use crate::progress::NoProgress;
+
 mod next_app;
 mod openapi;
 mod swagger_jsdoc;
@@ -91,8 +95,14 @@ pub struct ApiInventory {
     pub base: Option<String>,
 }
 
+#[cfg(test)]
 pub fn analyze_api(root: &str) -> Result<ApiInventory, String> {
+    analyze_api_with(root, &NoProgress)
+}
+
+pub fn analyze_api_with(root: &str, progress: &dyn Progress) -> Result<ApiInventory, String> {
     let root_path = Path::new(root);
+    progress.stage("walk", "Finding the files to read");
     let tree = crate::parser::project::build_tree(root_path, "")?;
     let mut inventory = ApiInventory {
         sources: Vec::new(),
@@ -100,9 +110,10 @@ pub fn analyze_api(root: &str) -> Result<ApiInventory, String> {
         warnings: Vec::new(),
         base: None,
     };
-    openapi::collect(root_path, &tree.collected, &mut inventory);
-    swagger_jsdoc::collect(root_path, &tree.collected, &mut inventory);
-    next_app::collect(root_path, &tree.collected, &mut inventory);
+    openapi::collect(root_path, &tree.collected, &mut inventory, progress);
+    swagger_jsdoc::collect(root_path, &tree.collected, &mut inventory, progress);
+    next_app::collect(root_path, &tree.collected, &mut inventory, progress);
+    progress.stage("merge", "Merging endpoints");
     finalize(&mut inventory);
     Ok(inventory)
 }

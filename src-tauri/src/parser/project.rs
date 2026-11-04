@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use crate::parser::imports::{extract_imports, AliasMap, Resolver};
+use crate::progress::{NoProgress, Progress};
 
 const MAX_FILES: usize = 2000;
 const MAX_DEPTH: usize = 12;
@@ -224,7 +225,16 @@ fn id_of(root: &Path, path: &Path, scope_id: &str) -> String {
 
 /// Project graph for `scope_rel` inside `root`, including resolved fileâ†’file edges.
 pub fn project_graph(root: &str, scope_rel: &str) -> Result<ProjectGraph, String> {
+    project_graph_with(root, scope_rel, &NoProgress)
+}
+
+pub fn project_graph_with(
+    root: &str,
+    scope_rel: &str,
+    progress: &dyn Progress,
+) -> Result<ProjectGraph, String> {
     let root_path = Path::new(root);
+    progress.stage("walk", "Finding the files to read");
     let ScopeTree { mut graph, collected } = build_tree(root_path, scope_rel)?;
 
     // Only parsed languages contribute import relationships; docs/config files
@@ -235,10 +245,14 @@ pub fn project_graph(root: &str, scope_rel: &str) -> Result<ProjectGraph, String
         .filter(|file| file.kind == "code")
         .map(|file| root_path.join(&file.id))
         .collect();
+    progress.stage("index", "Building the import index");
     let resolver = Resolver::new(root_path, &code_paths, AliasMap::load(root_path));
     let ids: std::collections::HashSet<String> =
         graph.files.iter().map(|file| file.id.clone()).collect();
     let mut external_files: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let total = code_paths.len();
+    progress.step("imports", "Resolving imports", 0, total);
+    let mut done = 0usize;
 
     for (path, _) in &collected {
         let id = id_of(root_path, path, &graph.root);
@@ -309,7 +323,11 @@ pub fn project_graph(root: &str, scope_rel: &str) -> Result<ProjectGraph, String
         if let Some(file) = graph.files.iter_mut().find(|file| file.id == id) {
             file.imports = imports;
         }
+        done += 1;
+        progress.step("imports", "Resolving imports", done, total);
     }
+
+    progress.stage("entries", "Finding entry points");
 
     graph.edges.sort_by(|a, b| {
         a.source
@@ -1131,5 +1149,31 @@ mod tests {
         assert_eq!(size_of("big.py"), 1234);
         assert_eq!(size_of("empty.py"), 0);
         assert_eq!(size_of("notes.md"), 5);
+    }
+
+    struct Recorder(std::sync::Mutex<Vec<crate::progress::ProgressEvent>>);
+
+    impl crate::progress::Progress for Recorder {
+        fn report(&self, event: crate::progress::ProgressEvent) {
+            self.0.lock().unwrap().push(event);
+        }
+    }
+
+    #[test]
+    fn reports_import_progress_for_every_code_file() {
+        let root = temp_project("progress");
+        std::fs::write(root.join("a.py"), "def a():\n    return 1\n").unwrap();
+        std::fs::write(root.join("b.py"), "from a import a\n").unwrap();
+        std::fs::write(root.join("notes.txt"), "hello").unwrap();
+
+        let recorder = Recorder(std::sync::Mutex::new(Vec::new()));
+        project_graph_with(&root.to_string_lossy(), "", &recorder).unwrap();
+
+        let events = recorder.0.lock().unwrap();
+        assert!(events.iter().any(|event| event.phase == "walk"));
+        assert!(events
+            .iter()
+            .any(|event| event.phase == "imports" && event.total == Some(2) && event.done == Some(2)));
+        assert!(events.iter().any(|event| event.phase == "entries"));
     }
 }

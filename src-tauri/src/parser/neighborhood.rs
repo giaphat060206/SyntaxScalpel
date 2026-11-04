@@ -6,6 +6,9 @@ use serde::Serialize;
 use crate::models::{GraphEdge, GraphNode, NodeKind, ParseResult};
 use crate::parser::function_graph::{assemble, to_node, Def};
 use crate::parser::imports::{self, ImportAnalysis, ImportEntry, ImporterEntry, Resolver};
+use crate::progress::Progress;
+#[cfg(test)]
+use crate::progress::NoProgress;
 
 /// Joins an external file path to a Definition id declared inside it.
 pub const EXTERNAL_SEPARATOR: &str = "::";
@@ -359,17 +362,29 @@ impl Neighborhood {
 
 /// One file's Function Graph, plus the Definitions its imports reach in other
 /// files and the Call Edges between them.
+#[cfg(test)]
 pub fn function_graph(root: &str, path: &str) -> Result<FunctionGraph, String> {
+    function_graph_with(root, path, &NoProgress)
+}
+
+pub fn function_graph_with(
+    root: &str,
+    path: &str,
+    progress: &dyn Progress,
+) -> Result<FunctionGraph, String> {
     let rel = path.replace('\\', "/");
     let root_path = Path::new(root);
     let full = root_path.join(&rel);
+    progress.stage("read", "Reading the file");
     let source = std::fs::read_to_string(&full).map_err(|e| format!("{}: {e}", full.display()))?;
 
     let defs = crate::parser::definitions(&source, &rel)?;
     let file = assemble(&defs, &rel);
-    let analysis = imports::analyze(&rel, root)?;
+    progress.stage("imports", "Reading its imports");
+    let analysis = imports::analyze_with(&rel, root, progress)?;
     let local_by_name = call_targets(&defs);
 
+    progress.stage("index", "Indexing project files");
     let mut builder = Neighborhood {
         root: root_path.to_path_buf(),
         resolver: imports::resolver_for(root_path),
@@ -379,9 +394,12 @@ pub fn function_graph(root: &str, path: &str) -> Result<FunctionGraph, String> {
         drawn: BTreeSet::new(),
         truncated: false,
     };
+    progress.stage("calls", "Resolving call edges");
     builder.collect_outgoing(&analysis, &rel, &defs);
     builder.collect_incoming(&analysis, &defs, &local_by_name);
     builder.prune_implied_containers();
+
+    progress.stage("assemble", "Assembling the graph");
 
     let externals: Vec<ExternalFile> = builder
         .externals

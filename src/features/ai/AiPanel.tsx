@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { aiSummary, type AiRequest, type AiSummary, type AiTarget } from "../../shared/ipc";
+import { trackActivity } from "../activity/activity";
 import { GenerateGate } from "../../shared/StateViews";
 import { DefinitionPicker } from "./DefinitionPicker";
 import { FilePicker } from "./FilePicker";
@@ -200,8 +201,9 @@ export function AiPanel({
   const send = async (task: string, request: AiRequest) => {
     setRunning(task);
     setError(null);
+    const label = AI_TASKS.find((entry) => entry.id === task)?.label ?? "Asking the model";
     try {
-      onResult(request, await aiSummary(request));
+      onResult(request, await trackActivity(label, () => aiSummary(request)));
     } catch (reason: unknown) {
       setError(String(reason));
     } finally {

@@ -211,6 +211,10 @@ methods in its body.
   frame after a graph mounts.
 - **Shortcuts are fixed.** There is no remapping and no keyboard-only way to reach every panel; the bindings assume
   `Ctrl` and `Alt` (everything is tested on Windows).
+- **Progress covers the scans, not the model.** `project_graph`, `function_graph` and `analyze_api` report counted
+  stages over files; an AI request has no server-side progress without streaming, so it shows elapsed time and a
+  median of earlier runs of the same task. A first run has no estimate, the ETA is extrapolated from the rate so far
+  (and moves when a stage changes), and nothing can be cancelled once it starts.
 - **Recents are capped at 12** and stored in `localStorage`, so they are per machine and per browser profile, not
   per project. Clearing them cannot be undone.
 - **No light theme and no print/export of a graph.** The only export in the app is a single summary, through a save

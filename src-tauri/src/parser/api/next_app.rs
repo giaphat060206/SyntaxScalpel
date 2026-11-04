@@ -7,9 +7,18 @@ use super::{
     node_text, relative_id, ApiEndpoint, ApiInventory, ApiParameter, ApiResponse, ApiSource,
     FIDELITY_HEURISTIC, METHODS, SOURCE_NEXT,
 };
+use crate::progress::Progress;
 
-pub fn collect(root: &Path, collected: &[(PathBuf, String)], inventory: &mut ApiInventory) {
-    for (path, _folder) in collected {
+pub fn collect(
+    root: &Path,
+    collected: &[(PathBuf, String)],
+    inventory: &mut ApiInventory,
+    progress: &dyn Progress,
+) {
+    let total = collected.len();
+    progress.step("next", "Reading Next.js routes", 0, total);
+    for (index, (path, _folder)) in collected.iter().enumerate() {
+        progress.step("next", "Reading Next.js routes", index + 1, total);
         let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
         };

@@ -24,6 +24,7 @@ import { AiResultView } from "../ai/AiResultView";
 import { requestKey } from "../ai/requests";
 import { EmphasisProvider, type Emphasis } from "../graph/emphasis";
 import { aiSummary, type AiRequest, type AiSummary } from "../../shared/ipc";
+import { trackActivity } from "../activity/activity";
 
 const iconButton =
   "flex h-6 w-6 items-center justify-center rounded-full border border-accent/40 bg-panel text-accent hover:bg-accent/10";
@@ -320,7 +321,10 @@ export default function App() {
     if (!aiRequest) {
       return;
     }
-    handleAiResult(aiRequest, await aiSummary({ ...aiRequest, force: true }));
+    handleAiResult(
+      aiRequest,
+      await trackActivity("Regenerating the answer", () => aiSummary({ ...aiRequest, force: true }))
+    );
   }, [aiRequest, handleAiResult]);
 
   useShortcuts({

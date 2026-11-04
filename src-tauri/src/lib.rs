@@ -2,6 +2,7 @@ pub mod ai;
 mod commands;
 mod models;
 mod parser;
+mod progress;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]

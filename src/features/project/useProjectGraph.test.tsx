@@ -22,7 +22,7 @@ describe("useProjectGraph", () => {
     const { result } = renderHook(() => useProjectGraph("/root", "src"));
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(mocks.projectGraph).toHaveBeenCalledWith("/root", "src");
+    expect(mocks.projectGraph).toHaveBeenCalledWith("/root", "src", expect.any(Function));
     expect(mocks.projectGraph).toHaveBeenCalledTimes(1);
     expect(result.current).toMatchObject({ status: "ready", value: { root: "/root" } });
   });
@@ -31,7 +31,7 @@ describe("useProjectGraph", () => {
     const { result } = renderHook(() => useProjectGraph("/root", ""));
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(mocks.projectGraph).toHaveBeenCalledWith("/root", "");
+    expect(mocks.projectGraph).toHaveBeenCalledWith("/root", "", expect.any(Function));
   });
 
   it("does not scan without a project, or without a scope", () => {
@@ -70,6 +70,6 @@ describe("useProjectGraph", () => {
       expect(result.current).toMatchObject({ status: "ready", value: { root: "/root" } })
     );
     expect(mocks.projectGraph).toHaveBeenCalledTimes(2);
-    expect(mocks.projectGraph).toHaveBeenLastCalledWith("/root", "src/parser");
+    expect(mocks.projectGraph).toHaveBeenLastCalledWith("/root", "src/parser", expect.any(Function));
   });
 });

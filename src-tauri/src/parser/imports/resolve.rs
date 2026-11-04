@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use super::extract::{extract_imports, push_unique, ImportEntry};
+use crate::progress::{NoProgress, Progress};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -431,6 +432,14 @@ pub fn resolver_for(root: &Path) -> Resolver {
 /// Imports of `path`, plus every project file whose imports resolve to `path`.
 /// `path` may be absolute or project-relative; reads are anchored to `root`.
 pub fn analyze(path: &str, root: &str) -> Result<ImportAnalysis, String> {
+    analyze_with(path, root, &NoProgress)
+}
+
+pub fn analyze_with(
+    path: &str,
+    root: &str,
+    progress: &dyn Progress,
+) -> Result<ImportAnalysis, String> {
     let root_path = Path::new(root);
     let full = root_path.join(path);
     let current_rel = relative(root_path, &full);
@@ -438,11 +447,17 @@ pub fn analyze(path: &str, root: &str) -> Result<ImportAnalysis, String> {
         std::fs::read_to_string(&full).map_err(|e| format!("{}: {e}", full.display()))?;
     let imports = extract_imports(&source, &current_rel);
 
+    progress.stage("index", "Building the import index");
     let files = project_files(root_path, 0);
     let resolver = Resolver::new(root_path, &files, AliasMap::load(root_path));
 
+    let total = files.len();
+    progress.step("scan", "Scanning project files", 0, total);
+    let mut done = 0usize;
     let mut imported_by = Vec::new();
     for file in &files {
+        done += 1;
+        progress.step("scan", "Scanning project files", done, total);
         if same_file(file, &full) {
             continue;
         }

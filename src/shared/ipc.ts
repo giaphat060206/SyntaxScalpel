@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
   ApiInventory,
   FunctionGraph,
@@ -6,6 +6,24 @@ import type {
   ParseResult,
   ProjectGraph,
 } from "./types";
+
+/** One tick of a scan, matching `progress::ProgressEvent` in Rust. */
+export interface ScanProgress {
+  phase: string;
+  label: string;
+  done?: number;
+  total?: number;
+}
+
+export type ProgressHandler = (event: ScanProgress) => void;
+
+function progressChannel(onProgress?: ProgressHandler): Channel<ScanProgress> {
+  const channel = new Channel<ScanProgress>();
+  if (onProgress) {
+    channel.onmessage = onProgress;
+  }
+  return channel;
+}
 
 export interface FileEntry {
   name: string;
@@ -40,20 +58,36 @@ export function parseRust(path: string, root: string): Promise<ParseResult> {
 
 /** One file's Function Graph plus the cross-file Definitions it reaches, and the
  *  Import Analysis, from a single project scan. */
-export function functionGraph(path: string, root: string): Promise<FunctionGraph> {
-  return invoke<FunctionGraph>("function_graph", { path, root });
+export function functionGraph(
+  path: string,
+  root: string,
+  onProgress?: ProgressHandler
+): Promise<FunctionGraph> {
+  return invoke<FunctionGraph>("function_graph", {
+    path,
+    root,
+    onProgress: progressChannel(onProgress),
+  });
 }
 
 export function analyzeImports(path: string, root: string): Promise<ImportAnalysis> {
   return invoke<ImportAnalysis>("analyze_imports", { path, root });
 }
 
-export function projectGraph(root: string, scope: string): Promise<ProjectGraph> {
-  return invoke<ProjectGraph>("project_graph", { root, scope });
+export function projectGraph(
+  root: string,
+  scope: string,
+  onProgress?: ProgressHandler
+): Promise<ProjectGraph> {
+  return invoke<ProjectGraph>("project_graph", {
+    root,
+    scope,
+    onProgress: progressChannel(onProgress),
+  });
 }
 
-export function analyzeApi(root: string): Promise<ApiInventory> {
-  return invoke<ApiInventory>("analyze_api", { root });
+export function analyzeApi(root: string, onProgress?: ProgressHandler): Promise<ApiInventory> {
+  return invoke<ApiInventory>("analyze_api", { root, onProgress: progressChannel(onProgress) });
 }
 
 export interface AiSettings {

@@ -1,9 +1,13 @@
+use tauri::ipc::Channel;
+
+use crate::commands::progress::ChannelProgress;
 use crate::models::ParseResult;
 use crate::parser::{self, Language};
 use crate::parser::api::ApiInventory;
 use crate::parser::imports::ImportAnalysis;
 use crate::parser::neighborhood::FunctionGraph;
 use crate::parser::project::ProjectGraph;
+use crate::progress::ProgressEvent;
 
 #[tauri::command(rename_all = "camelCase")]
 pub fn parse_python(path: String, root: String) -> Result<ParseResult, String> {
@@ -22,9 +26,21 @@ pub fn parse_rust(path: String, root: String) -> Result<ParseResult, String> {
 
 /// One file's Function Graph plus the imports that reach other files, in one
 /// project scan instead of a parse plus a separate import analysis.
+///
+/// Async because the scan reports progress: a synchronous command occupies the
+/// thread that would paint it.
 #[tauri::command(rename_all = "camelCase")]
-pub fn function_graph(path: String, root: String) -> Result<FunctionGraph, String> {
-    crate::parser::neighborhood::function_graph(&root, &path)
+pub async fn function_graph(
+    path: String,
+    root: String,
+    on_progress: Channel<ProgressEvent>,
+) -> Result<FunctionGraph, String> {
+    let progress = ChannelProgress::new(on_progress);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::parser::neighborhood::function_graph_with(&root, &path, &progress)
+    })
+    .await
+    .map_err(|error| format!("the graph scan failed: {error}"))?
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -33,18 +49,69 @@ pub fn analyze_imports(path: String, root: String) -> Result<ImportAnalysis, Str
 }
 
 #[tauri::command(rename_all = "camelCase")]
-pub fn project_graph(root: String, scope: String) -> Result<ProjectGraph, String> {
-    crate::parser::project::project_graph(&root, &scope)
+pub async fn project_graph(
+    root: String,
+    scope: String,
+    on_progress: Channel<ProgressEvent>,
+) -> Result<ProjectGraph, String> {
+    let progress = ChannelProgress::new(on_progress);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::parser::project::project_graph_with(&root, &scope, &progress)
+    })
+    .await
+    .map_err(|error| format!("the project scan failed: {error}"))?
 }
 
 #[tauri::command(rename_all = "camelCase")]
-pub fn analyze_api(root: String) -> Result<ApiInventory, String> {
-    crate::parser::api::analyze_api(&root)
+pub async fn analyze_api(
+    root: String,
+    on_progress: Channel<ProgressEvent>,
+) -> Result<ApiInventory, String> {
+    let progress = ChannelProgress::new(on_progress);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::parser::api::analyze_api_with(&root, &progress)
+    })
+    .await
+    .map_err(|error| format!("the endpoint scan failed: {error}"))?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn the_project_command_streams_scan_progress() {
+        let dir = std::env::temp_dir().join(format!("scalpel-progress-cmd-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.py"), "def a():\n    return 1\n").unwrap();
+        std::fs::write(dir.join("b.py"), "from a import a\n").unwrap();
+
+        let seen: Arc<Mutex<Vec<ProgressEvent>>> = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        let channel = Channel::<ProgressEvent>::new(move |body| {
+            if let tauri::ipc::InvokeResponseBody::Json(text) = body {
+                if let Ok(event) = serde_json::from_str::<ProgressEvent>(&text) {
+                    sink.lock().unwrap().push(event);
+                }
+            }
+            Ok(())
+        });
+
+        tauri::async_runtime::block_on(project_graph(
+            dir.to_string_lossy().to_string(),
+            String::new(),
+            channel,
+        ))
+        .unwrap();
+
+        let events = seen.lock().unwrap();
+        assert!(events.iter().any(|event| event.phase == "walk"));
+        assert!(events.iter().any(|event| {
+            event.phase == "imports" && event.total == Some(2) && event.done == Some(2)
+        }));
+    }
 
     #[test]
     fn parse_file_anchors_to_root() {
@@ -116,7 +183,7 @@ mod tests {
         )
         .unwrap();
 
-        let inventory = analyze_api(dir.to_string_lossy().to_string()).unwrap();
+        let inventory = crate::parser::api::analyze_api(&dir.to_string_lossy().to_string()).unwrap();
         assert_eq!(inventory.endpoints.len(), 1);
         assert_eq!(inventory.endpoints[0].path, "/ping");
     }
@@ -154,9 +221,9 @@ mod tests {
         )
         .unwrap();
 
-        let graph = function_graph(
-            "file1.py".to_string(),
-            dir.to_string_lossy().to_string(),
+        let graph = crate::parser::neighborhood::function_graph(
+            &dir.to_string_lossy().to_string(),
+            "file1.py",
         )
         .unwrap();
 
@@ -171,6 +238,6 @@ mod tests {
 
     #[test]
     fn function_graph_command_errors_on_missing_file() {
-        assert!(function_graph("missing.py".into(), "C:/missing".into()).is_err());
+        assert!(crate::parser::neighborhood::function_graph("C:/missing", "missing.py").is_err());
     }
 }

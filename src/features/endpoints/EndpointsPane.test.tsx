@@ -46,7 +46,7 @@ describe("EndpointsPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Generate API inventory" }));
 
     expect((await screen.findAllByText("/pets")).length).toBeGreaterThan(0);
-    expect(vi.mocked(analyzeApi)).toHaveBeenCalledWith("/project");
+    expect(vi.mocked(analyzeApi)).toHaveBeenCalledWith("/project", expect.any(Function));
   });
 
   it("says the scan is running rather than looking frozen", async () => {

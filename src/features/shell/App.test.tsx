@@ -130,7 +130,7 @@ describe("App project scan", () => {
 
     // The project opens at its dashboard, not at the canvas.
     expect(await screen.findByRole("heading", { name: "proj" })).toBeTruthy();
-    expect(mocks.projectGraph).toHaveBeenCalledWith("proj", "");
+    expect(mocks.projectGraph).toHaveBeenCalledWith("proj", "", expect.any(Function));
     expect(mocks.projectGraph).toHaveBeenCalledTimes(1);
     expect(mocks.projectProps).not.toHaveBeenCalled();
 

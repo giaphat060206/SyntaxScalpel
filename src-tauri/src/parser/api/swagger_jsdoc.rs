@@ -9,6 +9,7 @@ use super::{
     node_text, relative_id, ApiInventory, ApiSource, FIDELITY_FULL, METHODS, SOURCE_SWAGGER_JSDOC,
 };
 use crate::parser::imports::{AliasMap, ImportEntry, Resolver};
+use crate::progress::Progress;
 
 const MAX_EVAL_DEPTH: usize = 24;
 
@@ -43,14 +44,22 @@ struct RouterCall {
     used: bool,
 }
 
-pub fn collect(root: &Path, collected: &[(PathBuf, String)], inventory: &mut ApiInventory) {
+pub fn collect(
+    root: &Path,
+    collected: &[(PathBuf, String)],
+    inventory: &mut ApiInventory,
+    progress: &dyn Progress,
+) {
     let files: Vec<PathBuf> = collected.iter().map(|(path, _)| path.clone()).collect();
     let ctx = JsContext {
         root: root.to_path_buf(),
         resolver: Resolver::new(root, &files, AliasMap::load(root)),
     };
     let components = assemble_components(&ctx, collected);
-    for (path, _) in collected {
+    let total = collected.len();
+    progress.step("jsdoc", "Reading swagger comments", 0, total);
+    for (index, (path, _)) in collected.iter().enumerate() {
+        progress.step("jsdoc", "Reading swagger comments", index + 1, total);
         if !is_js_ts(path) {
             continue;
         }

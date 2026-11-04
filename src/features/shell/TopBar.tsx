@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { AiSettingsMenu } from "../ai/AiSettingsMenu";
+import { ActivityIndicator } from "../activity/ActivityIndicator";
 
 interface Props {
   hasFolder: boolean;
@@ -121,9 +122,12 @@ export function TopBar({
         </button>
       )}
 
-      {/* Not gated on a project being open: a key is what an empty AI panel is
-          missing, so the place to set one has to be reachable without a project. */}
-      <AiSettingsMenu />
+      <div className="ml-auto flex min-w-0 items-center gap-2">
+        <ActivityIndicator />
+        {/* Not gated on a project being open: a key is what an empty AI panel is
+            missing, so the place to set one has to be reachable without a project. */}
+        <AiSettingsMenu />
+      </div>
 
       {menuOpen && (
         <>

@@ -7,9 +7,18 @@ use super::{
     relative_id, ApiEndpoint, ApiInventory, ApiParameter, ApiResponse, ApiSource, FIDELITY_FULL,
     METHODS, SOURCE_OPENAPI,
 };
+use crate::progress::Progress;
 
-pub fn collect(root: &Path, collected: &[(PathBuf, String)], inventory: &mut ApiInventory) {
-    for (path, _folder) in collected {
+pub fn collect(
+    root: &Path,
+    collected: &[(PathBuf, String)],
+    inventory: &mut ApiInventory,
+    progress: &dyn Progress,
+) {
+    let total = collected.len();
+    progress.step("openapi", "Reading OpenAPI documents", 0, total);
+    for (index, (path, _folder)) in collected.iter().enumerate() {
+        progress.step("openapi", "Reading OpenAPI documents", index + 1, total);
         let Some(extension) = path
             .extension()
             .and_then(|ext| ext.to_str())

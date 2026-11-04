@@ -71,6 +71,9 @@ a provider you choose, and keep the key in the OS keyring.
   not persisted (dragging a block is temporary).
 - **Minimap** — both graphs draw a minimap of the whole canvas with the current viewport framed; drag or scroll it
   to move around. It is shown up to 900 nodes.
+- **Progress while it works** — the top bar names the stage a scan is in, counts the files it has resolved, and
+  estimates the time left. An AI request shows elapsed time and an estimate from its own past runs rather than an
+  invented percentage.
 
 ## Keyboard shortcuts
 

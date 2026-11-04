@@ -294,6 +294,22 @@ pannable and zoomable. It is hidden above 900 nodes, where one SVG rect per node
 **Cost.** The minimap is only as good as React Flow's measurement — it is blank until nodes have dimensions — and its
 dark styling lives in props rather than the theme. The 900-node threshold is a judgement call, not a measurement.
 
+### Progress is reported, not simulated
+
+**Problem.** A spinner with an invented percentage is worse than no number. The work is split between a Rust scan,
+which knows how many files it has and how many are left, and a provider request, which knows nothing until it
+answers; one UI has to be honest about both.
+
+**Decision.** Scans report `ProgressEvent`s through a Tauri `Channel`: a `Progress` trait threads into the walkers,
+`ChannelProgress` throttles counted ticks to about one percent, and the top bar derives the percentage and an ETA
+from the rate so far. The commands that report became async and run on `spawn_blocking`, because a synchronous
+command occupies the thread that would paint its own progress. AI waits carry elapsed time plus a median of earlier
+runs of the same label, and their accessible text says "estimating" rather than showing a bar.
+
+**Cost.** Three parser entry points grew a progress parameter, three commands changed shape, and every scan now has a
+second path (with and without progress) to keep working. The ETA is an extrapolation, so it moves when a stage
+changes; the estimate is absent until a label has been seen twice, and nothing can be cancelled.
+
 ## Process
 
 ### Errors are strings; commands never panic

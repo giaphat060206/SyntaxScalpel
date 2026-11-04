@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { projectGraph } from "../../shared/ipc";
 import type { ProjectGraph } from "../../shared/types";
+import { trackActivity } from "../activity/activity";
 import { useAsyncLoad, type LoadState } from "../shell/useAsyncLoad";
 
 /**
@@ -15,7 +16,10 @@ export function useProjectGraph(
 ): LoadState<ProjectGraph> {
   const ready = root !== null && scope !== null;
   const load = useCallback(
-    () => projectGraph(root ?? "", scope ?? ""),
+    () =>
+      trackActivity("Reading the project", (report) =>
+        projectGraph(root ?? "", scope ?? "", report)
+      ),
     [root, scope]
   );
 

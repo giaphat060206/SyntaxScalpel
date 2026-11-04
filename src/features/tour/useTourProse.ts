@@ -5,6 +5,7 @@ import { isConfirmed, rememberConfirmed } from "../ai/egress";
 import { requestSignature } from "../ai/requests";
 import { PROVIDERS, useAiSettings } from "../ai/useAiSettings";
 import { useCachedMarks } from "../ai/useCachedMarks";
+import { trackActivity } from "../activity/activity";
 import type { TourStep } from "./plan";
 import { knownNodeIds, parseTourStop, tourStopRequest, type TourProse } from "./prose";
 
@@ -69,7 +70,9 @@ export function useTourProse(
     async (nodeId: string) => {
       setState((current) => ({ ...current, [nodeId]: { status: "running" } }));
       try {
-        const answer: AiSummary = await aiSummary(requestFor(nodeId));
+        const answer: AiSummary = await trackActivity("Explaining the stop", () =>
+          aiSummary(requestFor(nodeId))
+        );
         const prose = parseTourStop(answer.text, known);
         setState((current) => ({
           ...current,
