@@ -19,6 +19,8 @@ interface Props {
   onOpenTour?: () => void;
   onOpenEndpoints: () => void;
   onOpenAi: () => void;
+  /** Opens the shortcut list from the File menu. */
+  onShowShortcuts?: () => void;
 }
 
 function baseName(path: string): string {
@@ -46,6 +48,7 @@ export function TopBar({
   onOpenTour,
   onOpenEndpoints,
   onOpenAi,
+  onShowShortcuts,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [recentsOpen, setRecentsOpen] = useState(false);
@@ -190,6 +193,22 @@ export function TopBar({
                 </div>
               )}
             </div>
+            {onShowShortcuts && (
+              <>
+                <div className="my-1 border-t border-white/10" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onShowShortcuts();
+                    closeAll();
+                  }}
+                  className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-white/90 hover:bg-accent/10 hover:text-accent"
+                >
+                  <span>Keyboard shortcuts</span>
+                  <span className="text-dimmed">?</span>
+                </button>
+              </>
+            )}
             {hasFolder && (
               <>
                 <div className="my-1 border-t border-white/10" />

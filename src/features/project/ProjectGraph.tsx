@@ -26,6 +26,7 @@ import {
   type SearchItem,
 } from "../shell/SearchContext";
 import { GraphSearch } from "../graph/GraphSearch";
+import { GraphMinimap } from "../graph/GraphMinimap";
 import {
   useGraphCanvas,
   type DomainEdge,
@@ -384,6 +385,7 @@ className="relative h-full bg-bg"
         <Background color="#2A3138" gap={20} />
 
         <Controls />
+        <GraphMinimap nodes={canvas.nodes} />
       </ReactFlow>
 
         <button

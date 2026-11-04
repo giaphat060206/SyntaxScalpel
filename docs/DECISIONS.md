@@ -282,6 +282,18 @@ the numbers they encode.
 **Cost.** No tooltips, no zoom, no animation, and every visual change is written by hand. In exchange the numbers are
 assertable and the bundle does not grow.
 
+### The minimap is React Flow's own, hidden above 900 nodes
+
+**Problem.** A graph larger than the window needs an orientation cue, but a second miniature renderer would have to
+know about ELK positions, compound blocks and the palette, and would drift from the canvas.
+
+**Decision.** Both canvases render `GraphMinimap`, a thin wrapper over the `MiniMap` that ships with
+`@xyflow/react`: node colours come from the same `data.color`, the viewport is the built-in mask hole, and the map is
+pannable and zoomable. It is hidden above 900 nodes, where one SVG rect per node costs more than the cue is worth.
+
+**Cost.** The minimap is only as good as React Flow's measurement — it is blank until nodes have dimensions — and its
+dark styling lives in props rather than the theme. The 900-node threshold is a judgement call, not a measurement.
+
 ## Process
 
 ### Errors are strings; commands never panic

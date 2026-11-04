@@ -18,6 +18,7 @@ import type { CodeNodeData } from "../CodeNode";
 import { reflowLayout } from "../layout";
 import { runElkLayout } from "../elk/layout";
 import type { ElkLayoutResult } from "../elk/result";
+import { useShortcuts } from "../../shell/shortcuts";
 
 export interface DomainEdge { id: string; source: string; target: string; }
 export type EdgeVisibility = "active" | "dim" | "hidden";
@@ -50,6 +51,8 @@ export interface GraphCanvas {  nodes: Node[];
   closeMenu: () => void;
   realign: () => void;
   fitView: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
   centerOn: (id: string, zoom: number, duration: number) => boolean;
   focusNode: (id: string) => boolean;
   zoomToNode: (id: string) => boolean;
@@ -106,7 +109,8 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
   const [showLines, setShowLines] = useState(true);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [menuNodeId, setMenuNodeId] = useState<string | null>(null);
-  const { fitView, fitBounds, getInternalNode, setCenter, getZoom } = useReactFlow();
+  const { fitView, fitBounds, getInternalNode, setCenter, getZoom, zoomIn, zoomOut } =
+    useReactFlow();
   const lastLayoutKey = useRef("");
   const lastFit = useRef("");
   const lastBuiltSignature = useRef<string | null>(null);
@@ -360,6 +364,20 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
     fitView({ padding: fit.padding ?? 0.2 });
   }, [fit.padding, fitView]);
   const toggleLines = useCallback(() => setShowLines((value) => !value), []);
+  const zoomInCanvas = useCallback(() => {
+    zoomIn({ duration: 180 });
+  }, [zoomIn]);
+  const zoomOutCanvas = useCallback(() => {
+    zoomOut({ duration: 180 });
+  }, [zoomOut]);
+
+  useShortcuts({
+    "ctrl+=": zoomInCanvas,
+    "ctrl+-": zoomOutCanvas,
+    "ctrl+0": fitAll,
+    f: fitAll,
+    l: toggleLines,
+  });
 
   useEffect(() => {
     if (!menu) {
@@ -386,6 +404,8 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
     closeMenu,
     realign,
     fitView: fitAll,
+    zoomIn: zoomInCanvas,
+    zoomOut: zoomOutCanvas,
     centerOn,
     focusNode,
     zoomToNode,

@@ -29,6 +29,7 @@ a provider you choose, and keep the key in the OS keyring.
 ## Contents
 
 - [Features](#features)
+- [Keyboard shortcuts](#keyboard-shortcuts)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [How a request flows](#how-a-request-flows)
@@ -68,6 +69,24 @@ a provider you choose, and keep the key in the OS keyring.
 - Search across the active graph plus recent folders, and resizable panels.
 - Node layout is computed by Eclipse Layout Kernel (ELK), which also routes the edges orthogonally; positions are
   not persisted (dragging a block is temporary).
+- **Minimap** — both graphs draw a minimap of the whole canvas with the current viewport framed; drag or scroll it
+  to move around. It is shown up to 900 nodes.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| Open a folder | `Ctrl+O` |
+| Dashboard / Graph / API endpoints / AI panel | `Alt+1` … `Alt+4` |
+| Zoom the graph in / out | `Ctrl+=` / `Ctrl+-` |
+| Fit the whole graph | `Ctrl+0` or `F` |
+| Show or hide edges | `L` |
+| Search the active graph | `Ctrl+F` |
+| This list | `?` |
+| Close a panel, menu or list | `Esc` |
+
+The graph shortcuts act on whichever canvas is showing, and the single-letter ones stay quiet while a text field
+has focus. `?` opens the list from anywhere; the File menu also has an entry for it.
 
 ## Tech stack
 

@@ -1,14 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { renderHook, act, cleanup, fireEvent } from "@testing-library/react";
 import type { Node } from "@xyflow/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { useGraphCanvas, type DomainEdge } from "./useGraphCanvas";
+
+afterEach(cleanup);
 
 /** The viewport calls, so a test can see whether the canvas reframed itself. */
 const viewport = vi.hoisted(() => ({
   fitView: vi.fn(),
   fitBounds: vi.fn(),
   setCenter: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
   getZoom: vi.fn(() => 1),
   getInternalNode: vi.fn(() => ({
     internals: {
@@ -294,5 +298,37 @@ describe("useGraphCanvas", () => {
     });
 
     expect(viewport.fitView).toHaveBeenCalledTimes(1);
+  });
+
+  it("drives the viewport from the graph shortcuts", async () => {
+    viewport.zoomIn.mockClear();
+    viewport.zoomOut.mockClear();
+    viewport.fitView.mockClear();
+    const { result } = renderHook(
+      () =>
+        useGraphCanvas({
+          nodes: [node("a")],
+          edges: [],
+          selection: null,
+          layoutKey: "file",
+          fit: { token: "file" },
+          edgeVisibility: () => "active",
+          layout: async () => ({ positions: {}, sizes: {}, sections: {} }),
+        }),
+      { wrapper }
+    );
+
+    fireEvent.keyDown(window, { key: "=", ctrlKey: true });
+    expect(viewport.zoomIn).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: "-", ctrlKey: true });
+    expect(viewport.zoomOut).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(viewport.fitView).toHaveBeenCalledTimes(1);
+
+    expect(result.current.showLines).toBe(true);
+    fireEvent.keyDown(window, { key: "l" });
+    expect(result.current.showLines).toBe(false);
   });
 });

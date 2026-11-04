@@ -8,6 +8,8 @@ import { SearchProvider } from "./SearchContext";
 import { ErrorBoundary } from "../../shared/ErrorBoundary";
 import { Welcome } from "./Welcome";
 import { TopBar } from "./TopBar";
+import { ShortcutsSheet } from "./ShortcutsSheet";
+import { useShortcuts } from "./shortcuts";
 import { useRecents } from "./useRecents";
 import { ProjectGraph } from "../project/ProjectGraph";
 import { useProjectGraph } from "../project/useProjectGraph";
@@ -60,6 +62,7 @@ export default function App() {
     nonce: number;
   } | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aiResult, setAiResult] = useState<AiSummary | null>(null);
   const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);
   const [aiResults, setAiResults] = useState<
@@ -196,6 +199,27 @@ export default function App() {
     }
   }, [remember]);
 
+  const openDashboard = useCallback(() => {
+    if (!root) {
+      return;
+    }
+    setLocationState({ kind: "dashboard", path: folderScope(location) ?? "" });
+  }, [root, location]);
+
+  const openGraph = useCallback(() => {
+    if (!root) {
+      return;
+    }
+    setLocationState({ kind: "folder", path: folderScope(location) ?? "" });
+  }, [root, location]);
+
+  const toggleAi = useCallback(() => {
+    if (!root) {
+      return;
+    }
+    setAiOpen((value) => !value);
+  }, [root]);
+
   const handleSelectFile = useCallback((relPath: string) => {
     setSelectedFile(relPath);
     if (relPath.toLowerCase().endsWith(".md")) {
@@ -299,6 +323,19 @@ export default function App() {
     handleAiResult(aiRequest, await aiSummary({ ...aiRequest, force: true }));
   }, [aiRequest, handleAiResult]);
 
+  useShortcuts({
+    "ctrl+o": pickFolder,
+    "?": () => setShortcutsOpen(true),
+    "alt+1": openDashboard,
+    "alt+2": openGraph,
+    "alt+3": () => {
+      if (root) {
+        handleOpenEndpoints();
+      }
+    },
+    "alt+4": toggleAi,
+  });
+
   return (
     <SearchProvider>
       <div className="flex h-full flex-col bg-bg">
@@ -310,13 +347,15 @@ export default function App() {
           onOpenFile={handleOpenFile}
           onOpenRecent={handleOpenFolder}
           onCloseFolder={handleCloseFolder}
-          onOpenDashboard={() => setLocationState({ kind: "dashboard", path: folderScope(location) ?? "" })}
-          onOpenGraph={() => setLocationState({ kind: "folder", path: folderScope(location) ?? "" })}
+          onOpenDashboard={openDashboard}
+          onOpenGraph={openGraph}
           tourOpen={tourOpen}
           onOpenTour={openTour}
           onOpenEndpoints={handleOpenEndpoints}
-          onOpenAi={() => setAiOpen((value) => !value)}
+          onOpenAi={toggleAi}
+          onShowShortcuts={() => setShortcutsOpen(true)}
         />
+        {shortcutsOpen && <ShortcutsSheet onClose={() => setShortcutsOpen(false)} />}
         <div className="min-h-0 flex-1">
       {!root ? (
         <Welcome

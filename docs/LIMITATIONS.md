@@ -206,6 +206,11 @@ methods in its body.
   share a view.
 - **One Function Graph at a time.** Opening a definition from a dashed block reads that file's source into the pane;
   it does not open a second canvas or a tab.
+- **The minimap is capped at 900 nodes** (`MINIMAP_MAX_NODES`), because React Flow draws one rectangle per node; above
+  that it is absent rather than slow. It also stays blank until React Flow has measured the nodes, which is the first
+  frame after a graph mounts.
+- **Shortcuts are fixed.** There is no remapping and no keyboard-only way to reach every panel; the bindings assume
+  `Ctrl` and `Alt` (everything is tested on Windows).
 - **Recents are capped at 12** and stored in `localStorage`, so they are per machine and per browser profile, not
   per project. Clearing them cannot be undone.
 - **No light theme and no print/export of a graph.** The only export in the app is a single summary, through a save

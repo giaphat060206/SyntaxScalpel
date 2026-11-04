@@ -16,6 +16,7 @@ import { emphasisVisibility, useEmphasis } from "./emphasis";
 import { CodeNode, type CodeNodeData } from "./CodeNode";
 import { useSearchRegistration, type SearchItem } from "../shell/SearchContext";
 import { GraphSearch } from "./GraphSearch";
+import { GraphMinimap } from "./GraphMinimap";
 import { ElkEdge } from "./elk/ElkEdge";
 import { EmptyState } from "../../shared/StateViews";
 import {
@@ -206,6 +207,7 @@ function GraphViewInner({ graph, selectedId, onSelect }: Props) {
       >
         <Background color="#2A3138" gap={20} />
         <Controls />
+        <GraphMinimap nodes={canvas.nodes} />
       </ReactFlow>
 
       <button
