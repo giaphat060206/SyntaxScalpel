@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Node } from "@xyflow/react";
-import { applyElkResult } from "./result";
+import { applyElkResult, absolutePositions } from "./result";
 
 function node(id: string, parentId?: string): Node {
   return {
@@ -125,5 +125,42 @@ describe("applyElkResult", () => {
       { x: 10, y: 20 },
       { x: 300, y: 40 },
     ]);
+  });
+});
+
+describe("absolutePositions", () => {
+  function placed(id: string, x: number, y: number, parentId?: string): Node {
+    return {
+      id,
+      type: "scalpel",
+      position: { x, y },
+      data: {},
+      ...(parentId ? { parentId, extent: "parent" as const } : {}),
+    };
+  }
+
+  it("walks parents to reach flow coordinates", () => {
+    const positions = absolutePositions([
+      placed("folder", 100, 50),
+      placed("folder/a.ts", 20, 40, "folder"),
+    ]);
+
+    expect(positions["folder"]).toEqual({ x: 100, y: 50 });
+    expect(positions["folder/a.ts"]).toEqual({ x: 120, y: 90 });
+  });
+
+  it("takes the positions a layout is about to apply", () => {
+    const positions = absolutePositions(
+      [placed("folder", 0, 0), placed("a", 0, 0, "folder")],
+      { folder: { x: 30, y: 10 }, a: { x: 5, y: 6 } }
+    );
+
+    expect(positions.a).toEqual({ x: 35, y: 16 });
+  });
+
+  it("falls back to the node's own position when its parent is unknown", () => {
+    const positions = absolutePositions([placed("orphan", 7, 8, "missing")]);
+
+    expect(positions.orphan).toEqual({ x: 7, y: 8 });
   });
 });

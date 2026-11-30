@@ -17,7 +17,7 @@ import {
 import type { CodeNodeData } from "../CodeNode";
 import { reflowLayout } from "../layout";
 import { runElkLayout } from "../elk/layout";
-import type { ElkLayoutResult } from "../elk/result";
+import { absolutePositions, type ElkLayoutResult, type ElkPoint } from "../elk/result";
 import { useShortcuts } from "../../shell/shortcuts";
 
 export interface DomainEdge { id: string; source: string; target: string; }
@@ -114,6 +114,7 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
   const lastLayoutKey = useRef("");
   const lastFit = useRef("");
   const lastBuiltSignature = useRef<string | null>(null);
+  const layoutAbsolute = useRef<Record<string, ElkPoint>>({});
   const generation = useRef(0);
   const timers = useRef<Set<number>>(new Set());
 
@@ -149,6 +150,18 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
 
   const edges: Edge[] = useMemo(() => {
     const byId = new Map(nodes.map((node) => [node.id, node]));
+    const absolute = absolutePositions(nodes);
+    const laidOut = layoutAbsolute.current;
+    const deltaFor = (id: string): ElkPoint | undefined => {
+      const now = absolute[id];
+      const laid = laidOut[id];
+      if (!now || !laid) {
+        return undefined;
+      }
+      const x = now.x - laid.x;
+      const y = now.y - laid.y;
+      return x === 0 && y === 0 ? undefined : { x, y };
+    };
     return domainEdges
       .filter((edge) => {
         const source = byId.get(edge.source);
@@ -164,7 +177,11 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
         source: edge.source,
         target: edge.target,
         type: "elk",
-        data: { points: sections[edge.id] },
+        data: {
+          points: sections[edge.id],
+          sourceDelta: deltaFor(edge.source),
+          targetDelta: deltaFor(edge.target),
+        },
         zIndex: 0,
         markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 16, height: 16 },
         style: {
@@ -201,6 +218,7 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
         return;
       }
       if (!result) {
+        layoutAbsolute.current = {};
         setSections({});
         setNodes((current) => reflowLayout(current));
         setLayoutVersion((value) => value + 1);
@@ -211,6 +229,7 @@ export function useGraphCanvas(config: GraphCanvasConfig): GraphCanvas {
         return;
       }
       lastLayoutKey.current = key;
+      layoutAbsolute.current = absolutePositions(nodesRef.current, result.positions);
       setSections(result.sections);
       setNodes((current) =>
         current.map((node) => {

@@ -331,4 +331,44 @@ describe("useGraphCanvas", () => {
     fireEvent.keyDown(window, { key: "l" });
     expect(result.current.showLines).toBe(false);
   });
+
+  it("moves an edge's ends with a node that is dragged", async () => {
+    const layout = vi.fn(async () => ({
+      positions: { a: { x: 10, y: 20 }, b: { x: 100, y: 20 } },
+      sizes: {},
+      sections: { "a->b": [{ x: 30, y: 40 }, { x: 90, y: 40 }] },
+    }));
+    const { result } = renderHook(
+      () =>
+        useGraphCanvas({
+          nodes: [node("a"), node("b")],
+          edges: [edge],
+          selection: null,
+          layoutKey: "file",
+          fit: { token: "file" },
+          edgeVisibility: () => "active",
+          layout,
+        }),
+      { wrapper }
+    );
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    const before = result.current.edges[0].data as { sourceDelta?: unknown };
+    expect(before.sourceDelta).toBeUndefined();
+
+    act(() => {
+      result.current.onNodesChange([
+        { id: "a", type: "position", position: { x: 50, y: 30 }, dragging: true },
+      ]);
+    });
+
+    const after = result.current.edges[0].data as {
+      sourceDelta?: { x: number; y: number };
+      targetDelta?: unknown;
+    };
+    expect(after.sourceDelta).toEqual({ x: 40, y: 10 });
+    expect(after.targetDelta).toBeUndefined();
+  });
 });

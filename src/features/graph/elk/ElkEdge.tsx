@@ -1,5 +1,5 @@
 import { BaseEdge, getSmoothStepPath, type EdgeProps } from "@xyflow/react";
-import { sectionToPath } from "./path";
+import { sectionToPath, shiftSectionEnds } from "./path";
 import type { ElkPoint } from "./result";
 
 export function ElkEdge({
@@ -14,12 +14,16 @@ export function ElkEdge({
   style,
   markerEnd,
 }: EdgeProps) {
-  const points = (data as { points?: ElkPoint[] } | undefined)?.points;
+  const { points, sourceDelta, targetDelta } = (data ?? {}) as {
+    points?: ElkPoint[];
+    sourceDelta?: ElkPoint;
+    targetDelta?: ElkPoint;
+  };
   if (points && points.length >= 2) {
     return (
       <BaseEdge
         id={id}
-        path={sectionToPath(points)}
+        path={sectionToPath(shiftSectionEnds(points, sourceDelta, targetDelta))}
         style={style}
         markerEnd={markerEnd}
       />

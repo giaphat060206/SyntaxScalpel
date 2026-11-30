@@ -139,8 +139,9 @@ Run `npm test`, `npm run build`, and `cargo test` before claiming work is done.
 - ELK owns placement and edge routing (worker via `elkjs` `?url`, dynamic `elk.bundled` fallback, 15s timeout);
   >1500 nodes or any error falls back to `layout.ts`'s grid + smoothstep. Container padding top is 72px so block
   titles are not overlapped.
-- No layout persistence: `.scalpel/metadata.json` is neither read nor written; dragging is temporary and re-runs
-  ELK. Do not reintroduce autosave.
+- No layout persistence: `.scalpel/metadata.json` is neither read nor written; dragging is temporary and does not
+  re-run ELK — a routed edge shifts its ends with the dragged block (`shiftSectionEnds`), and Realign or a re-measure
+  re-runs the layout. Do not reintroduce autosave.
 - **The user's viewport wins over a late layout, and framing waits for placement.** The layout effect fires on
   `sizeSignature` — measured heights — and a re-measure therefore runs ELK ~160 ms later and bumps `layoutVersion`,
   part of the fit key. A manual pan or zoom must be reported, and React Flow passes a **null event** for its own

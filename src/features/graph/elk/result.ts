@@ -11,6 +11,50 @@ export interface ElkLayoutResult {
   sections: Record<string, ElkPoint[]>;
 }
 
+/**
+ * Flow-space position of every node, walking parents. `overrides` supplies the
+ * parent-relative position a layout is about to apply, so the map can be taken
+ * with the new positions before React Flow has rendered them.
+ */
+export function absolutePositions(
+  nodes: Node[],
+  overrides: Record<string, ElkPoint> = {}
+): Record<string, ElkPoint> {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const resolved = new Map<string, ElkPoint>();
+
+  const resolve = (id: string, seen: Set<string>): ElkPoint | null => {
+    const cached = resolved.get(id);
+    if (cached) {
+      return cached;
+    }
+    const node = byId.get(id);
+    if (!node) {
+      return null;
+    }
+    const own = overrides[id] ?? node.position;
+    let absolute = { x: own.x, y: own.y };
+    if (node.parentId && !seen.has(id)) {
+      seen.add(id);
+      const parent = resolve(node.parentId, seen);
+      if (parent) {
+        absolute = { x: parent.x + own.x, y: parent.y + own.y };
+      }
+    }
+    resolved.set(id, absolute);
+    return absolute;
+  };
+
+  const out: Record<string, ElkPoint> = {};
+  for (const node of nodes) {
+    const position = resolve(node.id, new Set());
+    if (position) {
+      out[node.id] = position;
+    }
+  }
+  return out;
+}
+
 interface ElkNodeLike {
   id: string;
   x?: number;
