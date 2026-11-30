@@ -1,6 +1,6 @@
 [package]
 name = "scalpel-scaffold"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first codebase comprehension: folder and function graphs with opt-in AI summaries"
 authors = ["giaphat060206"]
 edition = "2021"
